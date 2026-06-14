@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String  @id @default(uuid())
+  username  String  @unique
+  password  String
+
+  order     Order[]
+  fills     Fill[]
+  balance   Balance[]
+}
+
+model Order {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  symbol      String
+  price       Float
+  qty         Int
+  type        OrderType
+  side        Side
+  filledQty   Int         @default(0)
+  status      OrderStatus @default(OPEN)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  fills       Fill[]
+}
+
+model Stock {
+  id          String    @id @default(uuid())
+  name        String
+  symbol      String    @unique
+}
+
+model Fill {
+  id              String    @id @default(uuid())
+  qty             Int
+  side            Side
+  type            FillType
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  price           Decimal   @db.Decimal(20,8)
+  asset           String
+  originalOrderId String
+  order           Order     @relation(fields: [originalOrderId], references: [id])
+
+  createdAt       DateTime  @default(now())
+}
+
+model Balance {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id])
+  asset       String
+  available   Float     @default(0)
+  locked      Float     @default(0)
+
+  @@unique([userId, asset])
+}
+
+enum OrderType {
+  LIMIT
+  MARKET
+}
+
+enum Side {
+  BUY
+  SELL
+}
+
+enum OrderStatus {
+  OPEN
+  PARTIALLY_FILLED
+  FILLED
+  CANCELLED
+}
+
+enum FillType {
+  MAKER
+  TAKER
+}
